@@ -471,3 +471,370 @@
 
   startSequence();
 })();
+
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "newyear2027_omikuji_last";
+  const SHAKE_DURATION_MS = 600;
+  const TOAST_DURATION_MS = 2200;
+
+  // 大吉〜末吉の5種（一言・願望・ラッキー色・開運行動）
+  const FORTUNES = [
+    {
+      rank: "大吉",
+      seal: "大",
+      message: "朝日に照らされる富士のように、見通しの良い一年。新しい挑戦が穏やかに実を結びます。",
+      wish: "思いがけぬ良縁とともに叶う",
+      color: "朱色",
+      colorHex: "#D93322",
+      action: "朝の光の中で一日の抱負を一つ書く"
+    },
+    {
+      rank: "中吉",
+      seal: "中",
+      message: "水引が結ぶように、人とのつながりが幸運を運ぶ年。丁寧な言葉と所作が鍵になります。",
+      wish: "焦らず進めば春以降に整う",
+      color: "金色",
+      colorHex: "#BFA05E",
+      action: "大切な人へ短い感謝の便りを送る"
+    },
+    {
+      rank: "小吉",
+      seal: "小",
+      message: "静かな湖面に映る山影のごとく、足元を整えることで確かな前進が生まれます。",
+      wish: "小さな願いから一つずつ叶う",
+      color: "生成り",
+      colorHex: "#EAE5D8",
+      action: "身の回りの机や棚を五分だけ整える"
+    },
+    {
+      rank: "吉",
+      seal: "吉",
+      message: "穏やかな追い風が吹く一年。自分のペースを大切にすると心地よい調和が訪れます。",
+      wish: "素直な気持ちで向き合えば道開く",
+      color: "墨色",
+      colorHex: "#1C1C19",
+      action: "温かいお茶を淹れて静かに深呼吸する"
+    },
+    {
+      rank: "末吉",
+      seal: "末",
+      message: "今は種を蒔き、根を育てる時。年の後半に向けて景色が澄み渡っていきます。",
+      wish: "時を待てば良い知らせが届く",
+      color: "若草色",
+      colorHex: "#8B9E6B",
+      action: "今年学びたいことを三つだけ書き留める"
+    }
+  ];
+
+  const omikujiBtn = document.getElementById("btn-omikuji");
+  const modal = document.getElementById("omikuji-modal");
+  const closeBtn = document.getElementById("btn-modal-close");
+  const doneBtn = document.getElementById("btn-omikuji-done");
+  const retryBtn = document.getElementById("btn-omikuji-retry");
+  const copyBtn = document.getElementById("btn-omikuji-copy");
+
+  const shakingEl = document.getElementById("omikuji-shaking");
+  const resultEl = document.getElementById("omikuji-result");
+  const savedNoteEl = document.getElementById("omikuji-saved-note");
+  const toastEl = document.getElementById("omikuji-toast");
+
+  const rankEl = document.getElementById("omikuji-heading");
+  const sealEl = modal ? modal.querySelector(".omikuji-seal") : null;
+  const messageEl = document.getElementById("omikuji-message");
+  const wishEl = document.getElementById("omikuji-wish");
+  const colorEl = document.getElementById("omikuji-color");
+  const colorSwatchEl = document.getElementById("omikuji-color-swatch");
+  const actionEl = document.getElementById("omikuji-action");
+
+  if (!omikujiBtn || !modal || !closeBtn || !doneBtn || !retryBtn || !copyBtn) {
+    return;
+  }
+
+  const reducedMotionQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+
+  let drawTimerId = null;
+  let toastTimerId = null;
+  let currentIndex = -1;
+  let isDrawing = false;
+
+  function prefersReducedMotion() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function saveLastFortune(index) {
+    try {
+      const payload = JSON.stringify({
+        index: index,
+        rank: FORTUNES[index].rank,
+        savedAt: new Date().toISOString()
+      });
+      window.localStorage.setItem(STORAGE_KEY, payload);
+    } catch (_) {
+      // プライベートモードや容量超過などで保存できない場合は静かにスキップ
+    }
+  }
+
+  function loadLastFortuneIndex() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return -1;
+
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return -1;
+
+      if (
+        Number.isInteger(parsed.index) &&
+        parsed.index >= 0 &&
+        parsed.index < FORTUNES.length &&
+        FORTUNES[parsed.index].rank === parsed.rank
+      ) {
+        return parsed.index;
+      }
+
+      const byRank = FORTUNES.findIndex(function (item) {
+        return item.rank === parsed.rank;
+      });
+      return byRank;
+    } catch (_) {
+      return -1;
+    }
+  }
+
+  function pickNextIndex() {
+    let index = Math.floor(Math.random() * FORTUNES.length);
+    if (FORTUNES.length > 1 && index === currentIndex) {
+      index = (index + 1) % FORTUNES.length;
+    }
+    return index;
+  }
+
+  function setActionButtonsDisabled(disabled) {
+    retryBtn.disabled = disabled;
+    copyBtn.disabled = disabled;
+  }
+
+  function cancelDrawTimer() {
+    if (drawTimerId !== null) {
+      window.clearTimeout(drawTimerId);
+      drawTimerId = null;
+    }
+    isDrawing = false;
+    setActionButtonsDisabled(false);
+    if (shakingEl) {
+      shakingEl.classList.remove("is-shaking");
+    }
+  }
+
+  function renderFortune(index, isRestored) {
+    const fortune = FORTUNES[index];
+    currentIndex = index;
+
+    if (rankEl) rankEl.textContent = fortune.rank;
+    if (sealEl) sealEl.textContent = fortune.seal;
+    if (messageEl) messageEl.textContent = fortune.message;
+    if (wishEl) wishEl.textContent = fortune.wish;
+    if (colorEl) colorEl.textContent = fortune.color;
+    if (colorSwatchEl) colorSwatchEl.style.backgroundColor = fortune.colorHex;
+    if (actionEl) actionEl.textContent = fortune.action;
+    if (savedNoteEl) savedNoteEl.hidden = !isRestored;
+
+    if (shakingEl) {
+      shakingEl.hidden = true;
+      shakingEl.classList.remove("is-shaking");
+    }
+
+    if (resultEl) {
+      resultEl.hidden = false;
+      resultEl.classList.remove("is-revealed");
+      void resultEl.offsetWidth;
+      resultEl.classList.add("is-revealed");
+    }
+  }
+
+  function drawWithShake() {
+    cancelDrawTimer();
+    const nextIndex = pickNextIndex();
+
+    if (prefersReducedMotion()) {
+      renderFortune(nextIndex, false);
+      saveLastFortune(nextIndex);
+      return;
+    }
+
+    isDrawing = true;
+    setActionButtonsDisabled(true);
+
+    if (resultEl) {
+      resultEl.hidden = true;
+      resultEl.classList.remove("is-revealed");
+    }
+    if (savedNoteEl) {
+      savedNoteEl.hidden = true;
+    }
+    if (shakingEl) {
+      shakingEl.hidden = false;
+      shakingEl.classList.remove("is-shaking");
+      void shakingEl.offsetWidth;
+      shakingEl.classList.add("is-shaking");
+    }
+
+    drawTimerId = window.setTimeout(function () {
+      drawTimerId = null;
+      isDrawing = false;
+      setActionButtonsDisabled(false);
+      renderFortune(nextIndex, false);
+      saveLastFortune(nextIndex);
+    }, SHAKE_DURATION_MS);
+  }
+
+  function showToast(message) {
+    if (!toastEl) return;
+
+    if (toastTimerId !== null) {
+      window.clearTimeout(toastTimerId);
+      toastTimerId = null;
+    }
+
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    toastEl.style.animation = "none";
+    void toastEl.offsetWidth;
+    toastEl.style.animation = "";
+
+    toastTimerId = window.setTimeout(function () {
+      toastTimerId = null;
+      toastEl.hidden = true;
+    }, TOAST_DURATION_MS);
+  }
+
+  function buildCopyText(index) {
+    const f = FORTUNES[index];
+    return [
+      "【2027年 おみくじ】" + f.rank,
+      "一言：" + f.message,
+      "願望：" + f.wish,
+      "ラッキー色：" + f.color,
+      "開運行動：" + f.action
+    ].join("\n");
+  }
+
+  function fallbackCopyText(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+
+    try {
+      textarea.focus();
+      textarea.select();
+      if (typeof textarea.setSelectionRange === "function") {
+        textarea.setSelectionRange(0, textarea.value.length);
+      }
+      return Boolean(document.execCommand && document.execCommand("copy"));
+    } catch (_) {
+      return false;
+    } finally {
+      if (textarea.parentNode) {
+        textarea.parentNode.removeChild(textarea);
+      }
+    }
+  }
+
+  function copyCurrentFortune() {
+    if (isDrawing || currentIndex < 0 || currentIndex >= FORTUNES.length) {
+      return;
+    }
+
+    const text = buildCopyText(currentIndex);
+
+    function finishCopy(ok) {
+      showToast(ok ? "結果をコピーしました" : "コピーできませんでした");
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(
+        function () {
+          finishCopy(true);
+        },
+        function () {
+          finishCopy(fallbackCopyText(text));
+        }
+      );
+      return;
+    }
+
+    finishCopy(fallbackCopyText(text));
+  }
+
+  function getFocusableElements() {
+    return Array.prototype.slice.call(
+      modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    );
+  }
+
+  function openModal() {
+    const savedIndex = loadLastFortuneIndex();
+    modal.hidden = false;
+
+    if (savedIndex >= 0) {
+      cancelDrawTimer();
+      renderFortune(savedIndex, true);
+    } else {
+      drawWithShake();
+    }
+
+    closeBtn.focus();
+  }
+
+  function closeModal() {
+    cancelDrawTimer();
+    modal.hidden = true;
+    omikujiBtn.focus();
+  }
+
+  omikujiBtn.addEventListener("click", openModal);
+  retryBtn.addEventListener("click", drawWithShake);
+  copyBtn.addEventListener("click", copyCurrentFortune);
+  closeBtn.addEventListener("click", closeModal);
+  doneBtn.addEventListener("click", closeModal);
+
+  modal.addEventListener("click", function (event) {
+    if (event.target === modal) {
+      closeModal();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (modal.hidden) return;
+
+    if (event.key === "Escape") {
+      closeModal();
+      return;
+    }
+
+    if (event.key === "Tab") {
+      const focusables = getFocusableElements();
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+})();

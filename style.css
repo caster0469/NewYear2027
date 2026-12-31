@@ -416,24 +416,37 @@ body {
   padding: 20px;
   background-color: rgba(28, 28, 25, 0.36);
   backdrop-filter: blur(4px);
+  animation: fadeIn 0.22s ease both;
 }
 
-.modal-backdrop[hidden] {
+.modal-backdrop[hidden],
+.omikuji-shaking[hidden],
+.omikuji-result[hidden],
+.omikuji-saved-note[hidden],
+.omikuji-toast[hidden] {
   display: none;
 }
 
 .modal-panel {
+  position: relative;
   width: 100%;
-  max-width: 420px;
+  max-width: 460px;
   background-color: var(--surface);
   border: 1px solid var(--border-gold);
   border-radius: 4px;
   padding: 28px 28px 24px;
   box-shadow: 0 24px 64px rgba(28, 28, 25, 0.16);
+  animation: modalPanelIn 0.35s var(--ease-out-expo) both;
 }
 
-.modal-panel.is-drawing {
-  animation: fadeSlideUp 0.45s var(--ease-out-expo) both;
+/* 内側の極細金枠アクセント */
+.modal-panel::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(191, 160, 94, 0.28);
+  border-radius: 2px;
+  pointer-events: none;
 }
 
 .modal-header {
@@ -441,6 +454,8 @@ body {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(191, 160, 94, 0.28);
 }
 
 .modal-label {
@@ -458,7 +473,7 @@ body {
   color: var(--ink-muted);
   font-size: 22px;
   line-height: 1;
-  padding: 4px 6px;
+  padding: 2px 6px;
   cursor: pointer;
   transition: color 0.2s ease;
 }
@@ -467,73 +482,173 @@ body {
   color: var(--ink);
 }
 
-.omikuji-result {
-  text-align: center;
+/* 筒を振る演出 */
+.omikuji-shaking {
+  min-height: 228px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 0 20px;
 }
 
-.omikuji-seal {
-  width: 42px;
-  height: 42px;
-  margin: 0 auto 12px;
-  display: grid;
-  place-items: center;
-  border-radius: 4px;
-  background-color: var(--vermilion);
-  color: var(--bg);
-  font-family: var(--font-brush);
-  font-size: 22px;
+.omikuji-cylinder {
+  display: block;
+  transform-origin: center 78%;
+  filter: drop-shadow(0 10px 18px rgba(28, 28, 25, 0.12));
 }
 
-.omikuji-rank {
-  margin: 0 0 12px;
-  font-family: var(--font-brush);
-  font-size: 40px;
-  font-weight: 400;
-  letter-spacing: 0.2em;
-  padding-left: 0.2em;
-  color: var(--ink);
+.omikuji-shaking.is-shaking .omikuji-cylinder {
+  animation: cylinderShake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-.omikuji-message {
-  margin: 0 0 20px;
-  font-size: 14px;
-  line-height: 1.85;
+.omikuji-shaking.is-shaking .omikuji-sticks {
+  transform-origin: center bottom;
+  animation: sticksRattle 0.6s ease-in-out both;
+}
+
+.omikuji-shaking-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.18em;
   color: var(--ink-muted);
 }
 
-.omikuji-details {
-  margin: 0 0 24px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+/* 結果カード（縦書き短冊アクセント＋モダン詳細） */
+.omikuji-result {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 22px;
+  align-items: stretch;
+  margin-bottom: 24px;
+}
+
+.omikuji-result.is-revealed {
+  animation: fadeSlideUp 0.42s var(--ease-out-expo) both;
+}
+
+.omikuji-slip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 88px;
+  padding: 18px 16px 16px;
+  background-color: var(--bg);
+  border: 1px solid var(--border-gold);
+  border-radius: 2px;
+}
+
+.omikuji-slip::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(191, 160, 94, 0.25);
+  pointer-events: none;
+}
+
+.omikuji-seal {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background-color: var(--vermilion);
+  color: var(--bg);
+  font-family: var(--font-brush);
+  font-size: 17px;
+  line-height: 1;
+  transform: rotate(-3deg);
+  box-shadow: 0 1px 2px rgba(217, 51, 34, 0.18);
+}
+
+.omikuji-rank {
+  margin: 0;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-brush);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.22em;
+  color: var(--ink);
+}
+
+.omikuji-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   text-align: left;
+  min-width: 0;
+}
+
+.omikuji-message {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.omikuji-details {
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--border);
   display: grid;
   gap: 10px;
 }
 
 .omikuji-details > div {
   display: grid;
-  grid-template-columns: 8.8em 1fr;
-  gap: 12px;
+  grid-template-columns: 5.8em 1fr;
+  gap: 10px;
+  align-items: baseline;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .omikuji-details dt {
   color: var(--gold);
   letter-spacing: 0.08em;
   white-space: nowrap;
+  font-size: 12px;
 }
 
 .omikuji-details dd {
   margin: 0;
-  color: var(--ink);
+  color: var(--ink-muted);
+}
+
+.omikuji-color-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.color-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(28, 28, 25, 0.2);
+  flex-shrink: 0;
+}
+
+.omikuji-saved-note {
+  margin: 12px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-subtle);
+  text-align: right;
 }
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .solid-btn {
@@ -547,12 +662,81 @@ body {
   font-size: 12px;
   letter-spacing: 0.14em;
   cursor: pointer;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+  white-space: nowrap;
+  transition: background-color 0.25s ease, border-color 0.25s ease, opacity 0.2s ease;
 }
 
-.solid-btn:hover {
+.solid-btn:hover:not(:disabled) {
   background-color: var(--vermilion);
   border-color: var(--vermilion);
+}
+
+.solid-btn:disabled,
+.ghost-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* 控えめなトースト通知 */
+.omikuji-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 9px 18px;
+  background-color: rgba(28, 28, 25, 0.92);
+  color: var(--bg);
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(28, 28, 25, 0.22);
+  pointer-events: none;
+  animation: toastIn 0.24s var(--ease-out-expo) both;
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cylinderShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(-4px, -3px) rotate(-10deg); }
+  25% { transform: translate(5px, 2px) rotate(11deg); }
+  38% { transform: translate(-5px, -4px) rotate(-12deg); }
+  52% { transform: translate(4px, 1px) rotate(10deg); }
+  66% { transform: translate(-3px, -3px) rotate(-7deg); }
+  80% { transform: translate(3px, 1px) rotate(6deg); }
+  92% { transform: translate(-1px, -1px) rotate(-2deg); }
+}
+
+@keyframes sticksRattle {
+  0%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-4px); }
+  45% { transform: translateY(1px); }
+  70% { transform: translateY(-6px); }
+  88% { transform: translateY(-2px); }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Responsive adjustments */
@@ -604,6 +788,30 @@ body {
 
   .modal-panel {
     padding: 22px 20px 20px;
+  }
+
+  .omikuji-result {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .omikuji-slip {
+    flex-direction: row;
+    min-width: 0;
+    padding: 14px 18px;
+    gap: 16px;
+  }
+
+  .omikuji-rank {
+    writing-mode: horizontal-tb;
+    font-size: 32px;
+    letter-spacing: 0.24em;
+    padding-left: 0.24em;
+  }
+
+  .omikuji-saved-note {
+    text-align: center;
   }
 }
 
