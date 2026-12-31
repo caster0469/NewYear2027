@@ -32,3 +32,8 @@ python3 -m http.server 8000
 ```
 
 ブラウザで `http://localhost:8000` にアクセスしてください。
+
+## GitHub Pages での公開
+
+- 公開URL: `https://caster0469.github.io/NewYear2027/`
+- リポジトリの **Settings → Pages → Build and deployment** で **Source** を **GitHub Actions** に変更すると、`main` への push（または Actions の手動実行）で自動公開されます。
