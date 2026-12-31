@@ -479,54 +479,7 @@
   const SHAKE_DURATION_MS = 600;
   const TOAST_DURATION_MS = 2200;
 
-  // 大吉〜末吉の5種（一言・願望・ラッキー色・開運行動）
-  const FORTUNES = [
-    {
-      rank: "大吉",
-      seal: "大",
-      message: "朝日に照らされる富士のように、見通しの良い一年。新しい挑戦が穏やかに実を結びます。",
-      wish: "思いがけぬ良縁とともに叶う",
-      color: "朱色",
-      colorHex: "#D93322",
-      action: "朝の光の中で一日の抱負を一つ書く"
-    },
-    {
-      rank: "中吉",
-      seal: "中",
-      message: "水引が結ぶように、人とのつながりが幸運を運ぶ年。丁寧な言葉と所作が鍵になります。",
-      wish: "焦らず進めば春以降に整う",
-      color: "金色",
-      colorHex: "#BFA05E",
-      action: "大切な人へ短い感謝の便りを送る"
-    },
-    {
-      rank: "小吉",
-      seal: "小",
-      message: "静かな湖面に映る山影のごとく、足元を整えることで確かな前進が生まれます。",
-      wish: "小さな願いから一つずつ叶う",
-      color: "生成り",
-      colorHex: "#EAE5D8",
-      action: "身の回りの机や棚を五分だけ整える"
-    },
-    {
-      rank: "吉",
-      seal: "吉",
-      message: "穏やかな追い風が吹く一年。自分のペースを大切にすると心地よい調和が訪れます。",
-      wish: "素直な気持ちで向き合えば道開く",
-      color: "墨色",
-      colorHex: "#1C1C19",
-      action: "温かいお茶を淹れて静かに深呼吸する"
-    },
-    {
-      rank: "末吉",
-      seal: "末",
-      message: "今は種を蒔き、根を育てる時。年の後半に向けて景色が澄み渡っていきます。",
-      wish: "時を待てば良い知らせが届く",
-      color: "若草色",
-      colorHex: "#8B9E6B",
-      action: "今年学びたいことを三つだけ書き留める"
-    }
-  ];
+  const omikujiData = window.OMIKUJI_DATA;
 
   const omikujiBtn = document.getElementById("btn-omikuji");
   const modal = document.getElementById("omikuji-modal");
@@ -544,11 +497,15 @@
   const sealEl = modal ? modal.querySelector(".omikuji-seal") : null;
   const messageEl = document.getElementById("omikuji-message");
   const wishEl = document.getElementById("omikuji-wish");
-  const colorEl = document.getElementById("omikuji-color");
-  const colorSwatchEl = document.getElementById("omikuji-color-swatch");
+  const mainColorSwatchEl = document.getElementById("omikuji-color-main-swatch");
+  const mainColorNameEl = document.getElementById("omikuji-color-main-name");
+  const mainColorHexEl = document.getElementById("omikuji-color-main-hex");
+  const accentColorSwatchEl = document.getElementById("omikuji-color-accent-swatch");
+  const accentColorNameEl = document.getElementById("omikuji-color-accent-name");
+  const accentColorHexEl = document.getElementById("omikuji-color-accent-hex");
   const actionEl = document.getElementById("omikuji-action");
 
-  if (!omikujiBtn || !modal || !closeBtn || !doneBtn || !retryBtn || !copyBtn) {
+  if (!omikujiData || !omikujiBtn || !modal || !closeBtn || !doneBtn || !retryBtn || !copyBtn) {
     return;
   }
 
@@ -559,18 +516,23 @@
 
   let drawTimerId = null;
   let toastTimerId = null;
-  let currentIndex = -1;
+  let currentResult = null;
   let isDrawing = false;
 
   function prefersReducedMotion() {
     return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
   }
 
-  function saveLastFortune(index) {
+  function saveLastFortune(result) {
     try {
       const payload = JSON.stringify({
-        index: index,
-        rank: FORTUNES[index].rank,
+        rank: result.rank,
+        seal: result.seal,
+        message: result.message,
+        wish: result.wish,
+        mainColor: result.mainColor,
+        accentColor: result.accentColor,
+        action: result.action,
         savedAt: new Date().toISOString()
       });
       window.localStorage.setItem(STORAGE_KEY, payload);
@@ -579,38 +541,32 @@
     }
   }
 
-  function loadLastFortuneIndex() {
+  function loadLastFortune() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return -1;
+      if (!raw) return null;
 
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return -1;
-
-      if (
-        Number.isInteger(parsed.index) &&
-        parsed.index >= 0 &&
-        parsed.index < FORTUNES.length &&
-        FORTUNES[parsed.index].rank === parsed.rank
-      ) {
-        return parsed.index;
-      }
-
-      const byRank = FORTUNES.findIndex(function (item) {
-        return item.rank === parsed.rank;
-      });
-      return byRank;
+      return omikujiData.isValidResult(parsed) ? parsed : null;
     } catch (_) {
-      return -1;
+      return null;
     }
   }
 
-  function pickNextIndex() {
-    let index = Math.floor(Math.random() * FORTUNES.length);
-    if (FORTUNES.length > 1 && index === currentIndex) {
-      index = (index + 1) % FORTUNES.length;
+  function drawNextFortune() {
+    let next = omikujiData.drawFortune();
+    let guard = 0;
+    while (
+      currentResult &&
+      next.message === currentResult.message &&
+      next.mainColor.hex === currentResult.mainColor.hex &&
+      next.accentColor.hex === currentResult.accentColor.hex &&
+      guard < 5
+    ) {
+      next = omikujiData.drawFortune();
+      guard += 1;
     }
-    return index;
+    return next;
   }
 
   function setActionButtonsDisabled(disabled) {
@@ -630,16 +586,19 @@
     }
   }
 
-  function renderFortune(index, isRestored) {
-    const fortune = FORTUNES[index];
-    currentIndex = index;
+  function renderFortune(fortune, isRestored) {
+    currentResult = fortune;
 
     if (rankEl) rankEl.textContent = fortune.rank;
     if (sealEl) sealEl.textContent = fortune.seal;
     if (messageEl) messageEl.textContent = fortune.message;
     if (wishEl) wishEl.textContent = fortune.wish;
-    if (colorEl) colorEl.textContent = fortune.color;
-    if (colorSwatchEl) colorSwatchEl.style.backgroundColor = fortune.colorHex;
+    if (mainColorSwatchEl) mainColorSwatchEl.style.backgroundColor = fortune.mainColor.hex;
+    if (mainColorNameEl) mainColorNameEl.textContent = fortune.mainColor.name;
+    if (mainColorHexEl) mainColorHexEl.textContent = fortune.mainColor.hex;
+    if (accentColorSwatchEl) accentColorSwatchEl.style.backgroundColor = fortune.accentColor.hex;
+    if (accentColorNameEl) accentColorNameEl.textContent = fortune.accentColor.name;
+    if (accentColorHexEl) accentColorHexEl.textContent = fortune.accentColor.hex;
     if (actionEl) actionEl.textContent = fortune.action;
     if (savedNoteEl) savedNoteEl.hidden = !isRestored;
 
@@ -658,11 +617,11 @@
 
   function drawWithShake() {
     cancelDrawTimer();
-    const nextIndex = pickNextIndex();
+    const nextFortune = drawNextFortune();
 
     if (prefersReducedMotion()) {
-      renderFortune(nextIndex, false);
-      saveLastFortune(nextIndex);
+      renderFortune(nextFortune, false);
+      saveLastFortune(nextFortune);
       return;
     }
 
@@ -687,8 +646,8 @@
       drawTimerId = null;
       isDrawing = false;
       setActionButtonsDisabled(false);
-      renderFortune(nextIndex, false);
-      saveLastFortune(nextIndex);
+      renderFortune(nextFortune, false);
+      saveLastFortune(nextFortune);
     }, SHAKE_DURATION_MS);
   }
 
@@ -712,13 +671,20 @@
     }, TOAST_DURATION_MS);
   }
 
-  function buildCopyText(index) {
-    const f = FORTUNES[index];
+  function buildCopyText(f) {
     return [
       "【2027年 おみくじ】" + f.rank,
       "一言：" + f.message,
       "願望：" + f.wish,
-      "ラッキー色：" + f.color,
+      "ラッキー色：メイン " +
+        f.mainColor.name +
+        "（" +
+        f.mainColor.hex +
+        "）／差し色 " +
+        f.accentColor.name +
+        "（" +
+        f.accentColor.hex +
+        "）",
       "開運行動：" + f.action
     ].join("\n");
   }
@@ -750,11 +716,11 @@
   }
 
   function copyCurrentFortune() {
-    if (isDrawing || currentIndex < 0 || currentIndex >= FORTUNES.length) {
+    if (isDrawing || !currentResult) {
       return;
     }
 
-    const text = buildCopyText(currentIndex);
+    const text = buildCopyText(currentResult);
 
     function finishCopy(ok) {
       showToast(ok ? "結果をコピーしました" : "コピーできませんでした");
@@ -782,12 +748,12 @@
   }
 
   function openModal() {
-    const savedIndex = loadLastFortuneIndex();
+    const savedFortune = loadLastFortune();
     modal.hidden = false;
 
-    if (savedIndex >= 0) {
+    if (savedFortune) {
       cancelDrawTimer();
-      renderFortune(savedIndex, true);
+      renderFortune(savedFortune, true);
     } else {
       drawWithShake();
     }

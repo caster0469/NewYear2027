@@ -180,9 +180,19 @@
             </div>
             <div>
               <dt>ラッキー色</dt>
-              <dd class="omikuji-color-value">
-                <span id="omikuji-color-swatch" class="color-swatch" aria-hidden="true"></span>
-                <span id="omikuji-color"></span>
+              <dd class="omikuji-colors">
+                <span class="omikuji-color-item">
+                  <span id="omikuji-color-main-swatch" class="color-swatch" aria-hidden="true"></span>
+                  <span class="omikuji-color-role">メイン</span>
+                  <span id="omikuji-color-main-name"></span>
+                  <code id="omikuji-color-main-hex" class="color-hex"></code>
+                </span>
+                <span class="omikuji-color-item">
+                  <span id="omikuji-color-accent-swatch" class="color-swatch" aria-hidden="true"></span>
+                  <span class="omikuji-color-role">差し色</span>
+                  <span id="omikuji-color-accent-name"></span>
+                  <code id="omikuji-color-accent-hex" class="color-hex"></code>
+                </span>
               </dd>
             </div>
             <div>
@@ -205,6 +215,7 @@
   <!-- 控えめなトースト通知 -->
   <div id="omikuji-toast" class="omikuji-toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="./omikuji-data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

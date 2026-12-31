@@ -622,17 +622,36 @@ body {
   color: var(--ink-muted);
 }
 
-.omikuji-color-value {
+.omikuji-colors {
+  display: grid;
+  gap: 6px;
+}
+
+.omikuji-color-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.omikuji-color-role {
+  font-size: 11px;
+  color: var(--ink-subtle);
+  letter-spacing: 0.04em;
+}
+
+.color-hex {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-subtle);
 }
 
 .color-swatch {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1px solid rgba(28, 28, 25, 0.2);
+  border: 1px solid rgba(28, 28, 25, 0.22);
   flex-shrink: 0;
 }
 
