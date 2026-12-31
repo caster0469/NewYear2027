@@ -690,6 +690,13 @@ body {
   border-color: var(--vermilion);
 }
 
+.share-btn {
+  border-color: var(--border-gold);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  letter-spacing: 0.1em;
+}
+
 .solid-btn:disabled,
 .ghost-btn:disabled {
   opacity: 0.42;
