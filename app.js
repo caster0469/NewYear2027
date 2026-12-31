@@ -486,6 +486,7 @@
   const closeBtn = document.getElementById("btn-modal-close");
   const doneBtn = document.getElementById("btn-omikuji-done");
   const retryBtn = document.getElementById("btn-omikuji-retry");
+  const shareBtn = document.getElementById("btn-omikuji-share");
   const copyBtn = document.getElementById("btn-omikuji-copy");
 
   const shakingEl = document.getElementById("omikuji-shaking");
@@ -571,6 +572,7 @@
 
   function setActionButtonsDisabled(disabled) {
     retryBtn.disabled = disabled;
+    if (shareBtn) shareBtn.disabled = disabled;
     copyBtn.disabled = disabled;
   }
 
@@ -741,6 +743,28 @@
     finishCopy(fallbackCopyText(text));
   }
 
+  function shareCurrentFortune() {
+    if (isDrawing || !currentResult || !shareBtn || !window.STORY_SHARE) {
+      return;
+    }
+
+    shareBtn.disabled = true;
+    window.STORY_SHARE.shareOrDownload(currentResult).then(
+      function (res) {
+        if (res && res.method === "download") {
+          showToast("画像を保存しました（" + res.filename + "）");
+        }
+      },
+      function () {
+        showToast("画像を生成できませんでした");
+      }
+    ).then(function () {
+      if (!isDrawing) {
+        shareBtn.disabled = false;
+      }
+    });
+  }
+
   function getFocusableElements() {
     return Array.prototype.slice.call(
       modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')
@@ -769,6 +793,9 @@
 
   omikujiBtn.addEventListener("click", openModal);
   retryBtn.addEventListener("click", drawWithShake);
+  if (shareBtn) {
+    shareBtn.addEventListener("click", shareCurrentFortune);
+  }
   copyBtn.addEventListener("click", copyCurrentFortune);
   closeBtn.addEventListener("click", closeModal);
   doneBtn.addEventListener("click", closeModal);
