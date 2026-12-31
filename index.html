@@ -27,10 +27,6 @@
       </div>
 
       <nav class="header-actions" aria-label="ページ操作">
-        <button id="btn-omikuji" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="omikuji-modal">
-          <span class="btn-dot" aria-hidden="true"></span>
-          おみくじ
-        </button>
         <button id="btn-replay" class="ghost-btn" type="button" aria-label="アニメーションをもう一度再生">
           REPLAY
         </button>
@@ -129,6 +125,26 @@
 
         <p class="greeting-sub">Wishing you peace, quiet joy, and new horizons in 2027.</p>
         <p class="greeting-meta">YEAR OF THE GOAT &middot; 丁未</p>
+
+        <button id="btn-omikuji" class="omikuji-fuda-btn" type="button" aria-haspopup="dialog" aria-controls="omikuji-modal">
+          <svg class="omikuji-fuda-icon" viewBox="0 0 28 32" width="20" height="23" aria-hidden="true" focusable="false">
+            <!-- 覗く竹串 -->
+            <rect x="10.2" y="3.5" width="2" height="8" rx="0.8" fill="#FAF8F3" stroke="#BFA05E" stroke-width="0.9" transform="rotate(-14 11.2 10)" />
+            <rect x="13" y="1.5" width="2.2" height="10" rx="0.8" fill="#D93322" stroke="#BFA05E" stroke-width="0.8" />
+            <rect x="16" y="4" width="2" height="7.5" rx="0.8" fill="#FAF8F3" stroke="#BFA05E" stroke-width="0.9" transform="rotate(14 17 10)" />
+            <!-- 六角形の御神籤筒（朱×金） -->
+            <polygon points="7,10.5 21,10.5 23,13.5 23,27 20.5,29.5 7.5,29.5 5,27 5,13.5" fill="#D93322" stroke="#BFA05E" stroke-width="1.2" stroke-linejoin="round" />
+            <!-- 面取りの極細金線 -->
+            <line x1="9.5" y1="13" x2="9.5" y2="27.2" stroke="#BFA05E" stroke-width="0.7" stroke-opacity="0.75" />
+            <line x1="18.5" y1="13" x2="18.5" y2="27.2" stroke="#BFA05E" stroke-width="0.7" stroke-opacity="0.75" />
+            <!-- 口元と金の帯 -->
+            <rect x="6" y="9.2" width="16" height="3" rx="1" fill="#D93322" stroke="#BFA05E" stroke-width="1" />
+            <rect x="5.6" y="18" width="16.8" height="4.2" fill="#BFA05E" fill-opacity="0.92" />
+            <line x1="6.5" y1="26.2" x2="21.5" y2="26.2" stroke="#BFA05E" stroke-width="0.75" stroke-opacity="0.8" />
+          </svg>
+          <span class="omikuji-fuda-label">おみくじを引く</span>
+          <span class="omikuji-fuda-seal" aria-hidden="true">吉</span>
+        </button>
       </section>
     </main>
   </div>
