@@ -35,6 +35,7 @@
   // アニメーション順序（単位: ms）
   // 1. 富士山 (0.8s) -> 2. 日の出 (0.9s) -> 3. 鶴＆金の水引 (2.2s)
   // -> 4. 2027フェードイン -> あけましておめでとう筆書き (1.8s) -> 落款押印 (0.3s)
+  // -> 5. おみくじ札ボタンフェードイン (0.45s)
   const TIMELINE = {
     fuji: { start: 0, duration: 800 },
     sun: { start: 800, duration: 900 },
@@ -47,7 +48,8 @@
     greeting: { start: 4350, duration: 1800 },
     hanko: { start: 6150, duration: 300 },
     meta: { start: 6150, duration: 400 },
-    total: 6550
+    omikuji: { start: 6400, duration: 450 },
+    total: 6850
   };
 
   const body = document.body;
@@ -65,6 +67,7 @@
   const hankoSvg = document.querySelector(".hanko-svg");
   const greetingSub = document.querySelector(".greeting-sub");
   const greetingMeta = document.querySelector(".greeting-meta");
+  const omikujiBtn = document.getElementById("btn-omikuji");
 
   const reducedMotionQuery =
     typeof window.matchMedia === "function"
@@ -232,6 +235,11 @@
       greetingMeta.style.opacity = "0";
       greetingMeta.style.transform = "translateY(8px)";
     }
+
+    if (omikujiBtn) {
+      omikujiBtn.style.opacity = "0";
+      omikujiBtn.style.transform = "translateY(8px)";
+    }
   }
 
   function applyFinalState() {
@@ -298,6 +306,11 @@
     if (greetingMeta) {
       greetingMeta.style.opacity = "1";
       greetingMeta.style.transform = "translateY(0)";
+    }
+
+    if (omikujiBtn) {
+      omikujiBtn.style.opacity = "1";
+      omikujiBtn.style.transform = "";
     }
 
     if (body) {
@@ -401,6 +414,18 @@
     if (greetingMeta) {
       greetingMeta.style.opacity = metaEased.toFixed(4);
       greetingMeta.style.transform = "translateY(" + (8 * (1 - metaEased)).toFixed(2) + "px)";
+    }
+
+    // おみくじ札ボタンを最後に静かにフェードイン
+    const omikujiP = progress(elapsed, TIMELINE.omikuji);
+    if (omikujiBtn) {
+      const omikujiEased = easeOutCubic(omikujiP);
+      omikujiBtn.style.opacity = omikujiEased.toFixed(4);
+      if (omikujiP >= 1) {
+        omikujiBtn.style.transform = "";
+      } else {
+        omikujiBtn.style.transform = "translateY(" + (8 * (1 - omikujiEased)).toFixed(2) + "px)";
+      }
     }
   }
 
