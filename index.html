@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400&family=Shippori+Mincho:wght@400;500&family=Yuji+Syuku&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
 </head>
-<body class="is-animating">
+<body>
   <div class="page-frame">
     <header class="site-header">
       <div class="header-brand" aria-label="謹賀新年 NEW YEAR 2027">
@@ -217,8 +217,6 @@
         }
       ];
 
-      const body = document.body;
-      const replayBtn = document.getElementById("btn-replay");
       const omikujiBtn = document.getElementById("btn-omikuji");
       const modal = document.getElementById("omikuji-modal");
       const closeBtn = document.getElementById("btn-modal-close");
@@ -234,12 +232,6 @@
       const colorEl = document.getElementById("omikuji-color");
 
       let lastIndex = -1;
-
-      function replayAnimation() {
-        body.classList.remove("is-animating");
-        void body.offsetWidth;
-        body.classList.add("is-animating");
-      }
 
       function drawFortune() {
         let index = Math.floor(Math.random() * FORTUNES.length);
@@ -274,7 +266,6 @@
         omikujiBtn.focus();
       }
 
-      replayBtn.addEventListener("click", replayAnimation);
       omikujiBtn.addEventListener("click", openModal);
       retryBtn.addEventListener("click", drawFortune);
       closeBtn.addEventListener("click", closeModal);
@@ -293,5 +284,6 @@
       });
     })();
   </script>
+  <script src="./app.js"></script>
 </body>
 </html>

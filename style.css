@@ -288,8 +288,8 @@ body {
   animation: craneArrive 1.2s var(--ease-out-expo) 0.9s both;
 }
 
-.crane-float {
-  animation: craneHover 4.8s ease-in-out 2.1s infinite;
+.is-seq-done .crane-float {
+  animation: craneHover 4.8s ease-in-out infinite;
 }
 
 .is-animating .greeting-title {
@@ -621,5 +621,22 @@ body {
   .mizuhiki-main,
   .mizuhiki-sub {
     stroke-dashoffset: 0 !important;
+  }
+
+  .layer-fuji,
+  .sun-circle,
+  .sun-halo,
+  .layer-crane,
+  .mizuhiki-knot,
+  .year-display,
+  .greeting-title,
+  .hanko-svg,
+  .greeting-sub,
+  .greeting-meta {
+    opacity: 1 !important;
+  }
+
+  .greeting-title {
+    clip-path: none !important;
   }
 }
